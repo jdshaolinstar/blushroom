@@ -6,7 +6,7 @@ Built at the Draki Pink Hackathon, San Francisco, December 4, 2026. A native And
 
 ## A real run (at the hackathon venue)
 
-The lounge at the venue, photographed on an Android phone. We added two photos of things in the room (an upright piano and a peace lily). Blushroom shopped two more real pink pieces (a floor lamp from Amazon and a castle rug from Wayfair) and placed all four into the actual room.
+The lounge at the venue, photographed on an Android phone. We photographed two pieces we liked (an upright piano and a peace lily), and Blushroom found buyable matches online. Blushroom shopped two more real pink pieces (a floor lamp from Amazon and a castle rug from Wayfair) and placed all four into the actual room.
 
 | The room, as it was | Blushed |
 |---|---|
