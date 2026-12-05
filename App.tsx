@@ -15,6 +15,7 @@ import { totals, useActivity } from './src/api/activity';
 import { brandLogo, findBuyable, findPinkPicks, Product, scrapeProduct, verifyProduct, watchPrice } from './src/api/context';
 import { analyzeRoom, identifyItem, RoomInfo } from './src/api/llm';
 import { renderRoom, startReveal, uploadImage, waitForVideo } from './src/api/runware';
+import { deleteIssue, Issue, loadIssues, saveIssue } from './src/archive';
 
 const VIBES = ['soft blush', 'dreamhouse', 'pink minimal', 'cozy rose', 'Y2K glam'];
 const DEFAULT_INFO: RoomInfo = { room_type: 'room', style: 'undecided', summary: 'A room waiting for its pink era.', ideas: ['accent chair', 'area rug', 'floor lamp', 'wall art'] };
@@ -65,6 +66,27 @@ function Main() {
   const [link, setLink] = useState('');
   const [apisOpen, setApisOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [issues, setIssues] = useState<Issue[]>([]);
+  const issueRef = useRef<Issue | null>(null);
+
+  useEffect(() => {
+    loadIssues().then(setIssues);
+  }, []);
+
+  function openIssue(i: Issue) {
+    tap();
+    issueRef.current = i;
+    setRoomUrl(i.roomUrl);
+    setRoomLocal(i.roomUrl);
+    setRenderUrl(i.renderUrl);
+    setVideoUrl(i.videoUrl);
+    setVideoState(null);
+    setItems(i.items);
+    setVibe(i.vibe);
+    setNotes(i.notes || '');
+    setInfo(undefined);
+    setScreen('result');
+  }
   const activity = useActivity();
   const t = totals(activity);
   const roomInfoPromise = useRef<Promise<RoomInfo> | null>(null);
@@ -83,6 +105,11 @@ function Main() {
     if (!ph) return;
     setRoomLocal(ph.uri);
     setRoomB64(ph.base64);
+    setItems([]);
+    setRenderUrl(undefined);
+    setVideoUrl(undefined);
+    setVideoState(null);
+    issueRef.current = null;
     setRoomUrl(undefined);
     setInfo(undefined);
     setScreen('build');
@@ -181,6 +208,19 @@ function Main() {
       const out = await renderRoom(roomUrl, refs, vibe, notes);
       setRenderUrl(out);
       setScreen('result');
+      const saved = list.filter((i) => i.image);
+      const issue: Issue = {
+        id: Math.random().toString(36).slice(2),
+        at: Date.now(),
+        roomUrl,
+        renderUrl: out,
+        vibe,
+        notes,
+        items: saved.map(({ localUri, loading, ...rest }) => rest),
+        total: saved.reduce((s, i) => s + (i.price || 0), 0),
+      };
+      issueRef.current = issue;
+      saveIssue(issue).then(setIssues);
       win();
     } catch (e: any) {
       Alert.alert('Render failed', e.message);
@@ -197,6 +237,10 @@ function Main() {
       const url = await waitForVideo(id, (p) => setVideoState(`directing · ${Math.round(p)}%`));
       setVideoUrl(url);
       setVideoState(null);
+      if (issueRef.current) {
+        issueRef.current = { ...issueRef.current, videoUrl: url };
+        saveIssue(issueRef.current).then(setIssues);
+      }
       win();
     } catch (e: any) {
       setVideoState(null);
@@ -245,7 +289,7 @@ function Main() {
       <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
         {/* Masthead */}
         <View style={s.mast}>
-          <Pressable onPress={() => setScreen(roomUrl ? (screen === 'result' ? 'build' : screen) : 'home')}>
+          <Pressable onPress={() => (tap(), setScreen('home'))}>
             <Text style={s.mastTitle}>
               Blush<Text style={{ fontStyle: 'italic' }}>room</Text>
             </Text>
@@ -257,7 +301,7 @@ function Main() {
         <View style={s.ruleThick} />
 
         {screen === 'home' && (
-          <View style={{ flex: 1, paddingHorizontal: 20 }}>
+          <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingBottom: 12 }}>
             <Text style={s.kicker}>NO. 01 — THE PINK ISSUE</Text>
             <Text style={s.display}>
               Your room,{'\n'}
@@ -275,11 +319,40 @@ function Main() {
               </View>
             ))}
             <View style={{ flex: 1 }} />
+            {issues.length > 0 && (
+              <View style={{ marginBottom: 14 }}>
+                <Text style={s.kicker}>BACK ISSUES · {issues.length}</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  {issues.map((i) => (
+                    <Pressable
+                      key={i.id}
+                      onPress={() => openIssue(i)}
+                      onLongPress={() =>
+                        Alert.alert('Remove this issue?', '', [
+                          { text: 'Cancel', style: 'cancel' },
+                          { text: 'Remove', style: 'destructive', onPress: () => deleteIssue(i.id).then(setIssues) },
+                        ])
+                      }
+                      style={s.issue}
+                    >
+                      <Image source={{ uri: i.renderUrl }} style={s.issueImg} contentFit="cover" />
+                      <Text style={s.issueMeta} numberOfLines={1}>
+                        {i.vibe.toUpperCase()}
+                      </Text>
+                      <Text style={s.issueMeta}>
+                        {money(i.total)}
+                        {i.videoUrl ? ' · FILM' : ''}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            )}
             <InkButton label="PHOTOGRAPH YOUR ROOM" onPress={() => startRoom(true)} />
             <Pressable onPress={() => startRoom(false)} style={{ paddingVertical: 16, alignItems: 'center' }}>
               <Text style={s.link}>or use a photo from your library</Text>
             </Pressable>
-          </View>
+          </ScrollView>
         )}
 
         {screen === 'build' && (
@@ -579,6 +652,9 @@ function Stat({ k, v }: { k: string; v: string | number }) {
 
 const s = StyleSheet.create({
   mast: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8 },
+  issue: { width: 112, marginRight: 10 },
+  issueImg: { width: 112, height: 140, borderWidth: 1, borderColor: C.ink, backgroundColor: C.paper },
+  issueMeta: { fontFamily: F.mono, fontSize: 9, color: C.ink, letterSpacing: 1, marginTop: 4 },
   mastTitle: { fontFamily: F.serif, fontSize: 30, color: C.ink, letterSpacing: -0.5 },
   mastMeta: { fontFamily: F.mono, fontSize: 11, color: C.ink, letterSpacing: 1, marginBottom: 6 },
   ruleThick: { height: 3, backgroundColor: C.ink, marginHorizontal: 20 },
