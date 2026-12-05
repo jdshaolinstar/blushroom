@@ -8,7 +8,7 @@ import * as Haptics from 'expo-haptics';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import * as Sharing from 'expo-sharing';
 import { File, Paths } from 'expo-file-system';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { C, F } from './src/theme';
 import { totals, useActivity } from './src/api/activity';
@@ -48,6 +48,7 @@ export default function App() {
 }
 
 function Main() {
+  const insets = useSafeAreaInsets();
   const [screen, setScreen] = useState<Screen>('home');
   const [roomLocal, setRoomLocal] = useState<string>();
   const [roomUrl, setRoomUrl] = useState<string>();
@@ -287,7 +288,7 @@ function Main() {
   return (
     <View style={{ flex: 1, backgroundColor: C.pink }}>
       <StatusBar style="dark" />
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right']}>
+      <SafeAreaView style={{ flex: 1 }} edges={['top', 'left', 'right', 'bottom']}>
         {/* Masthead */}
         <View style={s.mast}>
           <Pressable onPress={() => (tap(), setScreen('home'))}>
@@ -357,7 +358,7 @@ function Main() {
         )}
 
         {screen === 'build' && (
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 + insets.bottom }}>
             <Section n="01" title="The room" />
             {roomLocal && <Image source={{ uri: roomLocal }} style={s.photo} contentFit="cover" />}
             {uploadErr && (
@@ -474,7 +475,7 @@ function Main() {
       </SafeAreaView>
 
       {screen === 'build' && (
-        <Pressable onPress={blush} disabled={!roomUrl || !!busy} style={({ pressed }) => [s.footerBar, (pressed || !roomUrl || !!busy) && { opacity: 0.85 }]}>
+        <Pressable onPress={blush} disabled={!roomUrl || !!busy} style={({ pressed }) => [s.footerBar, { paddingBottom: 18 + Math.max(insets.bottom, 12) }, (pressed || !roomUrl || !!busy) && { opacity: 0.85 }]}>
           <Text style={s.footerText}>BLUSH IT</Text>
           <Text style={s.footerMeta}>{shopItems.length ? `${shopItems.length} PIECES · ${money(total)}` : 'WE’LL PICK THE PIECES'} →</Text>
         </Pressable>
@@ -482,7 +483,7 @@ function Main() {
 
       <Modal visible={linkOpen} transparent animationType="fade" onRequestClose={() => setLinkOpen(false)}>
         <View style={s.modalBg}>
-          <View style={s.sheet}>
+          <View style={[s.sheet, { paddingBottom: 36 + insets.bottom }]}>
             <Text style={s.kicker}>ADD A PIECE BY LINK</Text>
             <Text style={s.body}>Paste any product page. We read the name, price and photo live from the store.</Text>
             <TextInput value={link} onChangeText={setLink} placeholder="https://" autoCapitalize="none" autoCorrect={false} style={s.input} placeholderTextColor={C.inkSoft} />
