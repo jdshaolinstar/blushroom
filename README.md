@@ -4,6 +4,14 @@
 
 Built at the Draki Pink Hackathon, San Francisco, December 4, 2026. A native Android/iOS app (Expo / React Native). The primary color is `#FFBAFF`.
 
+## Example
+
+| Before | The piece (scraped live by Context.dev) | After (Runware Seedream 5.5) |
+|---|---|---|
+| <img src="docs/example-before.jpg" width="260"> | <img src="docs/example-product.webp" width="160"><br>Elegante Pink Velvet Accent Chair · $586.50 | <img src="docs/example-after.jpg" width="260"> |
+
+*From an end-to-end pipeline test: the "before" room was itself generated with Runware for testing. Context.dev scraped the chair's product page (name, price, image), and Seedream placed that exact chair into the room.*
+
 ## Try it
 
 - **Android APK (install directly):** https://expo.dev/artifacts/eas/AUiG2P8YEaoGP01dBFi7mAIyH8V4_Mnlel3Ce_e2IIo.apk
