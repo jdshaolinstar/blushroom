@@ -66,6 +66,7 @@ function Main() {
   const [link, setLink] = useState('');
   const [apisOpen, setApisOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [recipeOpen, setRecipeOpen] = useState(true);
   const [issues, setIssues] = useState<Issue[]>([]);
   const issueRef = useRef<Issue | null>(null);
 
@@ -438,6 +439,14 @@ function Main() {
             <View style={{ paddingHorizontal: 20 }}>
               <Text style={s.caption}>{showBefore ? 'BEFORE — LET GO FOR AFTER' : `AFTER — “${vibe.toUpperCase()}” · HOLD FOR BEFORE`}</Text>
 
+              <Pressable onPress={() => (tap(), setRecipeOpen((o) => !o))} style={s.recipeHead}>
+                <Text style={s.recipeHeadText}>HOW IT WAS MADE</Text>
+                <Text style={s.recipeHeadText}>{recipeOpen ? '▴' : '▾'}</Text>
+              </Pressable>
+              {recipeOpen && (
+                <Recipe roomUri={roomLocal || roomUrl} items={shopItems} vibe={vibe} notes={notes} renderUrl={renderUrl} />
+              )}
+
               <View style={{ marginTop: 14 }}>
                 <InkButton label={sharing ? 'PREPARING…' : videoUrl ? 'SHARE MY REVEAL FILM' : 'SHARE MY PINK ROOM'} onPress={shareResult} />
               </View>
@@ -576,6 +585,41 @@ function Tag({ it, onRemove }: { it: Product; onRemove?: () => void }) {
   );
 }
 
+function Recipe({ roomUri, items, vibe, notes, renderUrl }: { roomUri?: string; items: Product[]; vibe: string; notes?: string; renderUrl: string }) {
+  return (
+    <View style={s.recipe}>
+      <Text style={s.recipeStep}>A — THE ROOM, AS IT WAS</Text>
+      {roomUri && <Image source={{ uri: roomUri }} style={s.recipeRoom} contentFit="cover" />}
+
+      <Text style={s.recipeStep}>B — THE PIECES · {items.length}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+        {items.map((it) => (
+          <View key={it.id} style={{ width: 92, marginRight: 8 }}>
+            <Image source={{ uri: it.image || it.localUri }} style={s.recipePiece} contentFit="cover" />
+            <Text style={s.recipeCap} numberOfLines={2}>
+              {it.name}
+            </Text>
+            <Text style={s.recipeCap}>
+              {it.source === 'pick' ? 'OUR PICK' : it.source === 'link' ? 'YOUR LINK' : 'YOUR PHOTO'}
+            </Text>
+          </View>
+        ))}
+        {!items.length && <Text style={s.recipeCap}>No pieces: pink picks only.</Text>}
+      </ScrollView>
+
+      <Text style={s.recipeStep}>C — THE DIRECTION</Text>
+      <Text style={s.recipeBrief}>
+        Mood: <Text style={{ fontStyle: 'italic' }}>{vibe}</Text>
+        {notes?.trim() ? `
+Brief: “${notes.trim()}”` : ''}
+      </Text>
+
+      <Text style={s.recipeStep}>= THE RESULT</Text>
+      <Image source={{ uri: renderUrl }} style={s.recipeRoom} contentFit="cover" />
+    </View>
+  );
+}
+
 function Receipt({ items, total, onWatch }: { items: Product[]; total: number; onWatch: (p: Product) => void }) {
   return (
     <View style={s.receipt}>
@@ -653,6 +697,14 @@ function Stat({ k, v }: { k: string; v: string | number }) {
 const s = StyleSheet.create({
   mast: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8 },
   issue: { width: 112, marginRight: 10 },
+  recipeHead: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1.5, borderBottomWidth: 1.5, borderColor: C.ink, paddingVertical: 12, marginTop: 14 },
+  recipeHeadText: { fontFamily: F.mono, fontSize: 12, color: C.ink, letterSpacing: 2, fontWeight: '700' },
+  recipe: { paddingTop: 4, paddingBottom: 6 },
+  recipeStep: { fontFamily: F.mono, fontSize: 10, color: C.ink, letterSpacing: 1.5, marginTop: 14, marginBottom: 8 },
+  recipeRoom: { width: '100%', aspectRatio: 4 / 3, borderWidth: 1, borderColor: C.ink },
+  recipePiece: { width: 92, height: 92, borderWidth: 1, borderColor: C.ink, backgroundColor: C.paper },
+  recipeCap: { fontFamily: F.mono, fontSize: 9, color: C.inkSoft, marginTop: 4, letterSpacing: 0.5 },
+  recipeBrief: { fontFamily: F.serif, fontSize: 18, color: C.ink, lineHeight: 26 },
   issueImg: { width: 112, height: 140, borderWidth: 1, borderColor: C.ink, backgroundColor: C.paper },
   issueMeta: { fontFamily: F.mono, fontSize: 9, color: C.ink, letterSpacing: 1, marginTop: 4 },
   mastTitle: { fontFamily: F.serif, fontSize: 30, color: C.ink, letterSpacing: -0.5 },
