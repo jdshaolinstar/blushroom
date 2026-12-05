@@ -4,7 +4,23 @@
 
 Built at the Draki Pink Hackathon, San Francisco, December 4, 2026. A native Android/iOS app (Expo / React Native). The primary color is `#FFBAFF`.
 
-## Example
+## A real run (at the hackathon venue)
+
+The lounge at the venue, photographed on an Android phone. We added two photos of things in the room (an upright piano and a peace lily). Blushroom shopped two more real pink pieces (a floor lamp from Amazon and a castle rug from Wayfair) and placed all four into the actual room.
+
+| The room, as it was | Blushed |
+|---|---|
+| <img src="docs/run-1-original-room.jpg" width="380"> | <img src="docs/run-2-result.jpg" width="250"> |
+
+| How it was made | Pieces, direction, result | Reveal film + live receipt | Back issues |
+|---|---|---|---|
+| <img src="docs/run-3-how-it-was-made.jpg" width="200"> | <img src="docs/run-4-pieces-and-direction.jpg" width="200"> | <img src="docs/run-5-reveal-and-receipt.jpg" width="200"> | <img src="docs/run-6-home-back-issues.jpg" width="200"> |
+
+🎬 **Reveal film** (Runware Seedance 2.5 Flash, before → after, with sound): [docs/run-reveal-film.mp4](docs/run-reveal-film.mp4)
+
+Receipt: piano $550 · peace lily $33 · pink floor lamp $54.99 (amazon.com) · pink area rug $51.99 (wayfair.com) · **total $689.98**. Prices are read live from each store.
+
+## Pipeline test
 
 | Before | The piece (scraped live by Context.dev) | After (Runware Seedream 5.5) |
 |---|---|---|
