@@ -6,6 +6,8 @@ import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as Haptics from 'expo-haptics';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import * as Sharing from 'expo-sharing';
+import { File, Paths } from 'expo-file-system';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { C, F } from './src/theme';
@@ -62,6 +64,7 @@ function Main() {
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState('');
   const [apisOpen, setApisOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const activity = useActivity();
   const t = totals(activity);
   const roomInfoPromise = useRef<Promise<RoomInfo> | null>(null);
@@ -211,6 +214,28 @@ function Main() {
     }
   }
 
+  async function shareResult() {
+    const url = videoUrl || renderUrl;
+    if (!url) return;
+    tap();
+    const isVideo = !!videoUrl;
+    const caption = `My room, but pink 💗 ${shopItems.length} real pieces · ${money(total)} · made with Blushroom`;
+    setSharing(true);
+    try {
+      const dest = new File(Paths.cache, `blushroom-${Date.now()}.${isVideo ? 'mp4' : 'jpg'}`);
+      const file = await File.downloadFileAsync(url, dest);
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(file.uri, { mimeType: isVideo ? 'video/mp4' : 'image/jpeg', dialogTitle: caption });
+      } else {
+        await Share.share({ message: `${caption} ${url}` });
+      }
+    } catch {
+      await Share.share({ message: `${caption} ${url}` });
+    } finally {
+      setSharing(false);
+    }
+  }
+
   const shopItems = items.filter((i) => i.image);
   const total = shopItems.reduce((s, i) => s + (i.price || 0), 0);
 
@@ -340,6 +365,10 @@ function Main() {
             <View style={{ paddingHorizontal: 20 }}>
               <Text style={s.caption}>{showBefore ? 'BEFORE — LET GO FOR AFTER' : `AFTER — “${vibe.toUpperCase()}” · HOLD FOR BEFORE`}</Text>
 
+              <View style={{ marginTop: 14 }}>
+                <InkButton label={sharing ? 'PREPARING…' : videoUrl ? 'SHARE MY REVEAL FILM' : 'SHARE MY PINK ROOM'} onPress={shareResult} />
+              </View>
+
               <Section n="04" title="The reveal" />
               {videoUrl ? (
                 <RevealVideo url={videoUrl} />
@@ -355,7 +384,7 @@ function Main() {
               <View style={[s.addRow, { marginTop: 18 }]}>
                 <AddBox label="EDIT" onPress={() => setScreen('build')} />
                 <AddBox label="RE-BLUSH" onPress={blush} />
-                <AddBox label="SHARE" onPress={() => Share.share({ message: `My room, but pink: ${videoUrl || renderUrl}` })} />
+                <AddBox label="SHARE" onPress={shareResult} />
               </View>
             </View>
           </ScrollView>
