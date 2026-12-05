@@ -152,7 +152,7 @@ function Main() {
       setItems((xs) => [...xs, ...picks]);
       setBusy('checking live prices and photos');
       const verified = await Promise.all(
-        picks.map((p) => Promise.race([verifyProduct(p), new Promise<Product>((r) => setTimeout(() => r(p), 25000))])),
+        picks.map((p) => Promise.race([verifyProduct(p), new Promise<Product>((r) => setTimeout(() => r(p), 12000))])),
       );
       // keep the first 4 that have a real product photo; drop the rest
       const keep = new Set(verified.filter((v) => v.image).slice(0, 4).map((v) => v.id));
