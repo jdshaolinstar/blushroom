@@ -661,12 +661,26 @@ function Receipt({ items, total, onWatch }: { items: Product[]; total: number; o
 }
 
 function RevealVideo({ url }: { url: string }) {
+  const [muted, setMuted] = useState(false);
   const player = useVideoPlayer(url, (p) => {
     p.loop = true;
-    p.muted = true;
+    p.muted = false;
+    p.volume = 1;
     p.play();
   });
-  return <VideoView player={player} style={s.photo} contentFit="cover" nativeControls={false} />;
+  const toggle = () => {
+    tap();
+    player.muted = !muted;
+    setMuted(!muted);
+  };
+  return (
+    <Pressable onPress={toggle}>
+      <VideoView player={player} style={s.photo} contentFit="cover" nativeControls={false} />
+      <View style={s.soundTag}>
+        <Text style={s.soundText}>{muted ? 'SOUND OFF · TAP' : 'SOUND ON · TAP'}</Text>
+      </View>
+    </Pressable>
+  );
 }
 
 function InkButton({ label, onPress }: { label: string; onPress: () => void }) {
@@ -698,6 +712,8 @@ function Stat({ k, v }: { k: string; v: string | number }) {
 const s = StyleSheet.create({
   mast: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingHorizontal: 20, paddingTop: 6, paddingBottom: 8 },
   issue: { width: 112, marginRight: 10 },
+  soundTag: { position: 'absolute', right: 8, bottom: 8, backgroundColor: C.ink, paddingHorizontal: 8, paddingVertical: 4 },
+  soundText: { fontFamily: F.mono, fontSize: 10, color: C.pink, letterSpacing: 1 },
   recipeHead: { flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 1.5, borderBottomWidth: 1.5, borderColor: C.ink, paddingVertical: 12, marginTop: 14 },
   recipeHeadText: { fontFamily: F.mono, fontSize: 12, color: C.ink, letterSpacing: 2, fontWeight: '700' },
   recipe: { paddingTop: 4, paddingBottom: 6 },
