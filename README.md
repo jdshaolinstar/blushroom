@@ -6,7 +6,7 @@ Built at the Draki Pink Hackathon, San Francisco, December 4, 2026. A native And
 
 ## Try it
 
-- **Android APK (install directly):** https://expo.dev/artifacts/eas/O0nx6FLhftK0l1qWaESz_Bf_HfFHju4N1nWKk3eqDUc.apk
+- **Android APK (install directly):** https://expo.dev/artifacts/eas/AUiG2P8YEaoGP01dBFi7mAIyH8V4_Mnlel3Ce_e2IIo.apk
 - **Expo build page:** https://expo.dev/accounts/hololoop-team/projects/blushroom/builds
 
 ## The flow
