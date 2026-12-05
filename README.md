@@ -9,6 +9,18 @@ Built at the Draki Pink Hackathon, San Francisco, December 4, 2026. A native And
 - **Android APK (install directly):** https://expo.dev/artifacts/eas/AUiG2P8YEaoGP01dBFi7mAIyH8V4_Mnlel3Ce_e2IIo.apk
 - **Expo build page:** https://expo.dev/accounts/hololoop-team/projects/blushroom/builds
 
+### A full run in about 2.5 minutes
+
+1. **PHOTOGRAPH YOUR ROOM** (or pick one from your library).
+2. Choose a mood. Optionally write a brief, such as "cozy reading corner".
+3. Tap **SHOP PINK PIECES FOR ME** and wait about 20 seconds for real products with live prices. Or add your own with **+ LINK** / **+ PHOTO**.
+4. Tap **BLUSH IT**. After about 25 seconds, your room appears with those products in it. **Hold the image** to see the before.
+5. Tap **DIRECT MY REVEAL FILM** (about 1 to 2 minutes). Meanwhile, check the receipt: **BUY ↗** opens the store, and **WATCH PRICE** sets up a price-drop monitor.
+6. Open **HOW IT WAS MADE** to see the original room, each piece, the direction and the result. Then **SHARE** the image or film.
+7. Tap **COLOPHON** (top right) to see every live API call, with latency and credits.
+
+Finished rooms are saved as **Back issues** on the home screen, so you can reopen any result and its film instantly. Tap **Blushroom** at the top to go home.
+
 ## The flow
 
 1. **Photograph your room.** The photo is uploaded to Runware, and a vision model (through TrustedRouter) reads the room type, its current style and what would change it most.
