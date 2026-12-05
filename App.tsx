@@ -99,7 +99,11 @@ function Main() {
     try {
       const url = await uploadImage(ph.base64);
       patch(id, { image: url });
-      const it = await identifyItem(url).catch(() => ({ name: 'Your piece', category: 'decor', search_query: 'pink home decor' }));
+      const it = await identifyItem(url).catch(() => null);
+      if (!it) {
+        patch(id, { name: 'Your piece' });
+        return;
+      }
       patch(id, { name: it.name, category: it.category });
       const match = await findBuyable(it.search_query);
       if (match) patch(id, { price: match.price, url: match.url, store: match.store, name: it.name });
@@ -129,11 +133,18 @@ function Main() {
     setBusy('shopping real stores for pink pieces');
     try {
       const ri = info || (roomInfoPromise.current ? await roomInfoPromise.current : DEFAULT_INFO);
-      const picks = await findPinkPicks(`${ri.room_type}: ${ri.summary}`, ri.ideas, vibe, 4);
+      const picks = (await findPinkPicks(`${ri.room_type}: ${ri.summary}`, ri.ideas, vibe, 6)).map((p) => ({ ...p, loading: true }));
       setItems((xs) => [...xs, ...picks]);
-      setBusy('checking live prices');
-      const verified = await Promise.all(picks.map(verifyProduct));
-      verified.forEach((v) => patch(v.id, v));
+      setBusy('checking live prices and photos');
+      const verified = await Promise.all(
+        picks.map((p) => Promise.race([verifyProduct(p), new Promise<Product>((r) => setTimeout(() => r(p), 25000))])),
+      );
+      // keep the first 4 that have a real product photo; drop the rest
+      const keep = new Set(verified.filter((v) => v.image).slice(0, 4).map((v) => v.id));
+      const byId = Object.fromEntries(verified.map((v) => [v.id, v]));
+      setItems((xs) =>
+        xs.filter((x) => !(x.id in byId) || keep.has(x.id)).map((x) => (keep.has(x.id) ? { ...x, ...byId[x.id], loading: false } : x)),
+      );
       win();
     } catch (e: any) {
       Alert.alert('Pink picks failed', e.message);
@@ -407,7 +418,7 @@ function Tag({ it, onRemove }: { it: Product; onRemove?: () => void }) {
         <Image source={{ uri: img }} style={s.tagImg} contentFit="cover" />
       ) : (
         <View style={[s.tagImg, { alignItems: 'center', justifyContent: 'center' }]}>
-          <ActivityIndicator color={C.ink} />
+          {it.loading || it.source !== 'pick' ? <ActivityIndicator color={C.ink} /> : <Text style={s.tagSource}>NO PHOTO</Text>}
         </View>
       )}
       <View style={{ flex: 1, marginLeft: 12 }}>

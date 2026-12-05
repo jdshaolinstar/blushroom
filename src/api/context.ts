@@ -17,6 +17,7 @@ export type Product = {
   source: 'photo' | 'link' | 'pick';
   localUri?: string; // user photo shown before upload
   watching?: boolean;
+  loading?: boolean;
 };
 
 async function call(endpoint: string, label: string, body?: any, method: 'POST' | 'GET' = 'POST', query?: Record<string, string>) {
