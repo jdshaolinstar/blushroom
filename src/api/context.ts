@@ -1,5 +1,6 @@
 // Context.dev: live web search, product scraping, structured answers, brand data, monitors.
 import { logEvent } from './activity';
+import { fetchRetry } from './net';
 
 const BASE = 'https://api.context.dev/v1';
 const KEY = process.env.EXPO_PUBLIC_CONTEXT_DEV_API_KEY || '';
@@ -26,11 +27,15 @@ async function call(endpoint: string, label: string, body?: any, method: 'POST' 
   let ok = false;
   let j: any = null;
   try {
-    const r = await fetch(BASE + endpoint + qs, {
-      method,
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
-      body: method === 'POST' ? JSON.stringify(body || {}) : undefined,
-    });
+    const r = await fetchRetry(
+      BASE + endpoint + qs,
+      {
+        method,
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
+        body: method === 'POST' ? JSON.stringify(body || {}) : undefined,
+      },
+      endpoint === '/web/answers' ? { timeoutMs: 55000, retries: 1 } : { timeoutMs: 30000, retries: 2 },
+    );
     j = await r.json().catch(() => null);
     ok = r.ok;
     if (!r.ok) throw new Error(`Context.dev ${endpoint} ${r.status}: ${JSON.stringify(j)?.slice(0, 200)}`);
@@ -108,10 +113,11 @@ export async function scrapeProduct(url: string, extra: Partial<Product> = {}): 
 }
 
 /** One structured research call: real pink products that fit the room. */
-export async function findPinkPicks(roomSummary: string, ideas: string[], vibe: string, count = 4): Promise<Product[]> {
+export async function findPinkPicks(roomSummary: string, ideas: string[], vibe: string, count = 4, notes?: string): Promise<Product[]> {
   const task =
     `Find ${count} real, currently for sale, PINK home furniture or decor products from well-known US online retailers ` +
     `for this room: ${roomSummary}. Style: ${vibe}. Prefer these categories: ${ideas.join(', ')}. ` +
+    (notes?.trim() ? `The owner wants: ${notes.trim()}. ` : '') +
     `Each must be a different category. Return the direct product page URL (not a category page), the price in USD, and the main product image URL.`;
   const j = await call('/web/answers', 'answers · pink picks for this room', {
     mode: 'fast',

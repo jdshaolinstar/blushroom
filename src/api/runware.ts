@@ -1,5 +1,6 @@
 // Runware: upload, multi-reference room edit (Seedream 5.5), before->after reveal video (Seedance 2.5 Flash).
 import { logEvent } from './activity';
+import { fetchRetry } from './net';
 
 const KEY = process.env.EXPO_PUBLIC_RUNWARE_API_KEY || '';
 const uuid = () =>
@@ -8,16 +9,21 @@ const uuid = () =>
     return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
   });
 
-async function run(label: string, tasks: any[]) {
+async function run(label: string, tasks: any[], opts: { timeoutMs?: number; retries?: number; fresh?: boolean } = {}) {
   const t0 = Date.now();
   let ok = false;
   let cost: number | undefined;
   try {
-    const r = await fetch('https://api.runware.ai/v1', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
-      body: JSON.stringify(tasks),
-    });
+    // fresh: new taskUUID on every attempt so a retry never collides with a half-finished task
+    const r = await fetchRetry(
+      'https://api.runware.ai/v1',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
+        body: opts.fresh === false ? JSON.stringify(tasks) : () => JSON.stringify(tasks.map((t) => ({ ...t, taskUUID: uuid() }))),
+      },
+      { timeoutMs: opts.timeoutMs ?? 40000, retries: opts.retries ?? 2 },
+    );
     const j = await r.json();
     if (!r.ok || j.errors?.length) throw new Error(`Runware: ${JSON.stringify(j.errors || j).slice(0, 300)}`);
     ok = true;
@@ -37,29 +43,30 @@ export async function uploadImage(base64: string): Promise<string> {
 
 export type RenderItem = { image: string; name: string };
 
-export function buildPrompt(items: RenderItem[], vibe: string) {
+export function buildPrompt(items: RenderItem[], vibe: string, notes?: string) {
   const list = items.map((it, i) => `image ${i + 2}: ${it.name}`).join('; ');
   return (
     `Image 1 is a real photo of the user's room. Redesign this exact room in a "${vibe}" style with a soft pink (#FFBAFF) color palette. ` +
     (items.length
       ? `Place these exact products into the room, each looking exactly like its reference image, realistically scaled with natural shadows: ${list}. `
       : 'Add pink furniture and decor that fit the space. ') +
+    (notes?.trim() ? `The owner's wishes: ${notes.trim()}. ` : '') +
     `Keep the room's architecture, walls, windows, doors, floor, camera angle, perspective and lighting identical to image 1. ` +
     `Photorealistic interior design photo, high detail.`
   );
 }
 
 /** Edit the user's room with up to 9 product references. */
-export async function renderRoom(roomUrl: string, items: RenderItem[], vibe: string): Promise<string> {
+export async function renderRoom(roomUrl: string, items: RenderItem[], vibe: string, notes?: string): Promise<string> {
   const refs = [roomUrl, ...items.slice(0, 9).map((i) => i.image)];
-  const positivePrompt = buildPrompt(items.slice(0, 9), vibe);
+  const positivePrompt = buildPrompt(items.slice(0, 9), vibe, notes);
   const base = { taskType: 'imageInference', outputType: 'URL', outputFormat: 'JPG', numberResults: 1, includeCost: true, positivePrompt, inputs: { referenceImages: refs } };
   try {
-    const d = await run('Seedream 5.5 · redesign room', [{ ...base, taskUUID: uuid(), model: 'bytedance:seedream@5.5', resolution: '2K' }]);
+    const d = await run('Seedream 5.5 · redesign room', [{ ...base, taskUUID: uuid(), model: 'bytedance:seedream@5.5', resolution: '2K' }], { timeoutMs: 90000, retries: 1 });
     return d[0].imageURL;
   } catch (e) {
     // fallback: Nano Banana 2
-    const d = await run('Nano Banana 2 · redesign room (fallback)', [{ ...base, taskUUID: uuid(), model: 'google:4@3', resolution: '1K' }]);
+    const d = await run('Nano Banana 2 · redesign room (fallback)', [{ ...base, taskUUID: uuid(), model: 'google:4@3', resolution: '1K' }], { timeoutMs: 90000, retries: 1 });
     return d[0].imageURL;
   }
 }
@@ -86,7 +93,7 @@ export async function startReveal(beforeUrl: string, afterUrl: string): Promise<
       deliveryMethod: 'async',
       includeCost: true,
     },
-  ]);
+  ], { fresh: false, retries: 0, timeoutMs: 30000 });
   return taskUUID;
 }
 
@@ -95,12 +102,18 @@ export async function waitForVideo(taskUUID: string, onProgress?: (p: number) =>
   const started = Date.now();
   await new Promise((r) => setTimeout(r, 8000));
   while (Date.now() - started < 5 * 60 * 1000) {
-    const r = await fetch('https://api.runware.ai/v1', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY },
-      body: JSON.stringify([{ taskType: 'getResponse', taskUUID }]),
-    });
-    const j = await r.json();
+    let j: any;
+    try {
+      const r = await fetchRetry(
+        'https://api.runware.ai/v1',
+        { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + KEY }, body: JSON.stringify([{ taskType: 'getResponse', taskUUID }]) },
+        { timeoutMs: 15000, retries: 1 },
+      );
+      j = await r.json();
+    } catch {
+      await new Promise((r) => setTimeout(r, 4000)); // connection blip: keep polling
+      continue;
+    }
     if (j.errors?.length) throw new Error(`Runware video: ${JSON.stringify(j.errors).slice(0, 300)}`);
     const row = (j.data || []).find((d: any) => d.taskUUID === taskUUID) || j.data?.[0];
     if (row?.status === 'success' && row.videoURL) {

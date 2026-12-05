@@ -48,9 +48,12 @@ function Main() {
   const [screen, setScreen] = useState<Screen>('home');
   const [roomLocal, setRoomLocal] = useState<string>();
   const [roomUrl, setRoomUrl] = useState<string>();
+  const [roomB64, setRoomB64] = useState<string>();
+  const [uploadErr, setUploadErr] = useState(false);
   const [info, setInfo] = useState<RoomInfo>();
   const [items, setItems] = useState<Product[]>([]);
   const [vibe, setVibe] = useState(VIBES[0]);
+  const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [renderUrl, setRenderUrl] = useState<string>();
   const [showBefore, setShowBefore] = useState(false);
@@ -76,16 +79,25 @@ function Main() {
     const ph = await pickPhoto(camera);
     if (!ph) return;
     setRoomLocal(ph.uri);
+    setRoomB64(ph.base64);
+    setRoomUrl(undefined);
+    setInfo(undefined);
     setScreen('build');
+    await uploadRoom(ph.base64);
+  }
+
+  async function uploadRoom(b64 = roomB64) {
+    if (!b64) return;
+    setUploadErr(false);
     setBusy('uploading the room');
     try {
-      const url = await uploadImage(ph.base64);
+      const url = await uploadImage(b64);
       setRoomUrl(url);
       setBusy(null);
       roomInfoPromise.current = analyzeRoom(url).catch(() => DEFAULT_INFO);
       roomInfoPromise.current.then(setInfo);
     } catch (e: any) {
-      Alert.alert('Upload failed', e.message);
+      setUploadErr(true);
       setBusy(null);
     }
   }
@@ -133,7 +145,7 @@ function Main() {
     setBusy('shopping real stores for pink pieces');
     try {
       const ri = info || (roomInfoPromise.current ? await roomInfoPromise.current : DEFAULT_INFO);
-      const picks = (await findPinkPicks(`${ri.room_type}: ${ri.summary}`, ri.ideas, vibe, 6)).map((p) => ({ ...p, loading: true }));
+      const picks = (await findPinkPicks(`${ri.room_type}: ${ri.summary}`, ri.ideas, vibe, 6, notes)).map((p) => ({ ...p, loading: true }));
       setItems((xs) => [...xs, ...picks]);
       setBusy('checking live prices and photos');
       const verified = await Promise.all(
@@ -163,7 +175,7 @@ function Main() {
       if (!items.some((i) => i.image)) await pinkPicks();
       const list = await new Promise<Product[]>((res) => setItems((xs) => (res(xs), xs)));
       const refs = list.filter((i) => i.image).map((i) => ({ image: i.image!, name: i.name }));
-      const out = await renderRoom(roomUrl, refs, vibe);
+      const out = await renderRoom(roomUrl, refs, vibe, notes);
       setRenderUrl(out);
       setScreen('result');
       win();
@@ -249,8 +261,13 @@ function Main() {
           <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 120 }}>
             <Section n="01" title="The room" />
             {roomLocal && <Image source={{ uri: roomLocal }} style={s.photo} contentFit="cover" />}
+            {uploadErr && (
+              <Pressable onPress={() => (tap(), uploadRoom())} style={[s.outline, { marginTop: 10, borderColor: C.stamp }]}>
+                <Text style={[s.outlineText, { color: C.stamp }]}>CONNECTION DROPPED · TAP TO RETRY UPLOAD</Text>
+              </Pressable>
+            )}
             <Text style={s.caption}>
-              FIG. 1 — {info ? `YOUR ${info.room_type.toUpperCase()}, CURRENTLY “${info.style.toUpperCase()}”` : (busy || (roomUrl ? 'reading the space' : 'uploading')).toUpperCase() + '…'}
+              FIG. 1 — {info ? `YOUR ${info.room_type.toUpperCase()}, CURRENTLY “${info.style.toUpperCase()}”` : (busy || (roomUrl ? 'reading the space' : uploadErr ? 'not uploaded yet' : 'uploading')).toUpperCase() + '…'}
             </Text>
             {info && <Text style={s.body}>{info.summary}</Text>}
 
@@ -262,6 +279,16 @@ function Main() {
                 </Pressable>
               ))}
             </View>
+
+            <Text style={s.kicker}>THE BRIEF · OPTIONAL</Text>
+            <TextInput
+              value={notes}
+              onChangeText={setNotes}
+              placeholder="e.g. turn it into a reading nook, add fairy lights, keep my desk"
+              placeholderTextColor={C.inkSoft}
+              multiline
+              style={[s.input, { marginTop: 0, minHeight: 64, fontFamily: F.serif, fontSize: 16, textAlignVertical: 'top' }]}
+            />
 
             <Section n="03" title="The pieces" />
             <View style={s.addRow}>
