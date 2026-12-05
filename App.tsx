@@ -81,12 +81,11 @@ function Main() {
     try {
       const url = await uploadImage(ph.base64);
       setRoomUrl(url);
-      setBusy('reading the space');
+      setBusy(null);
       roomInfoPromise.current = analyzeRoom(url).catch(() => DEFAULT_INFO);
-      setInfo(await roomInfoPromise.current);
+      roomInfoPromise.current.then(setInfo);
     } catch (e: any) {
       Alert.alert('Upload failed', e.message);
-    } finally {
       setBusy(null);
     }
   }
@@ -240,7 +239,7 @@ function Main() {
             <Section n="01" title="The room" />
             {roomLocal && <Image source={{ uri: roomLocal }} style={s.photo} contentFit="cover" />}
             <Text style={s.caption}>
-              FIG. 1 — {info ? `YOUR ${info.room_type.toUpperCase()}, CURRENTLY “${info.style.toUpperCase()}”` : (busy || 'ready').toUpperCase() + '…'}
+              FIG. 1 — {info ? `YOUR ${info.room_type.toUpperCase()}, CURRENTLY “${info.style.toUpperCase()}”` : (busy || (roomUrl ? 'reading the space' : 'uploading')).toUpperCase() + '…'}
             </Text>
             {info && <Text style={s.body}>{info.summary}</Text>}
 

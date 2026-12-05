@@ -10,7 +10,7 @@ async function chatJSON(label: string, content: any[]): Promise<any> {
     const t0 = Date.now();
     let ok = false;
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 15000);
+    const timer = setTimeout(() => ac.abort(), 9000);
     try {
       const r = await fetch('https://api.trustedrouter.com/v1/chat/completions', {
         signal: ac.signal,
@@ -27,8 +27,9 @@ async function chatJSON(label: string, content: any[]): Promise<any> {
       const text: string = j.choices?.[0]?.message?.content || '{}';
       ok = true;
       return JSON.parse(text.replace(/^```(json)?|```$/g, '').trim());
-    } catch (e) {
+    } catch (e: any) {
       lastErr = e;
+      if (e?.name === 'AbortError' || /Network request failed/i.test(e?.message || '')) break; // unreachable: don't wait on a second model
     } finally {
       clearTimeout(timer);
       logEvent({ sponsor: 'TrustedRouter', endpoint: '/chat/completions', label: `${label} · ${model}`, ms: Date.now() - t0, ok });
