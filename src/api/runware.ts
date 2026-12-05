@@ -48,7 +48,7 @@ export function buildPrompt(items: RenderItem[], vibe: string, notes?: string) {
   return (
     `Image 1 is a real photo of the user's room. Redesign this exact room in a "${vibe}" style with a soft pink (#FFBAFF) color palette. ` +
     (items.length
-      ? `Place these exact products into the room, each looking exactly like its reference image, realistically scaled with natural shadows: ${list}. `
+      ? `Physically add these exact products into the room as new furniture and decor, each looking exactly like its reference image (same shape, material and color), realistically scaled with natural shadows. Do not just recolor existing objects; the products must be clearly visible: ${list}. `
       : 'Add pink furniture and decor that fit the space. ') +
     (notes?.trim() ? `The owner's wishes: ${notes.trim()}. ` : '') +
     `Keep the room's architecture, walls, windows, doors, floor, camera angle, perspective and lighting identical to image 1. ` +
